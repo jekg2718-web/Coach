@@ -5,7 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 
-const VERSION = 'v1.4';
+const VERSION = 'v1.5';
 const PORT = process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
@@ -475,6 +475,12 @@ async function offBarcode(code) {
 
 /* ------------------------------------------------------------------- app */
 const app = express();
+/* wait for the store before serving any request (serverless boot) */
+app.use((req, res, next) => {
+  const r = app.locals.ready;
+  if (!r) return next();
+  r.then(() => next()).catch(next);
+});
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(express.json({ limit: '12mb' }));
@@ -887,9 +893,19 @@ async function openStoreWithRetry() {
   throw lastErr;
 }
 
-(async () => {
-  store = await openStoreWithRetry();
-  app.listen(PORT, () => {
-    console.log('COACH ' + VERSION + ' on :' + PORT + ' — storage=' + store.kind + ' vision=' + (MOCK_VISION ? 'mock' : GEMINI_API_KEY ? GEMINI_MODEL : 'missing-key'));
-  });
-})().catch((e) => { console.error('boot failed', e); process.exit(1); });
+const ready = openStoreWithRetry().then((st) => {
+  store = st;
+  console.log('COACH ' + VERSION + ' ready - storage=' + store.kind + ' vision=' + (MOCK_VISION ? 'mock' : GEMINI_API_KEY ? GEMINI_MODEL : 'missing-key'));
+  return store;
+});
+app.locals.ready = ready;
+
+if (!process.env.VERCEL) {
+  ready.then(() => {
+    app.listen(PORT, () => {
+      console.log('COACH ' + VERSION + ' on :' + PORT + ' - storage=' + store.kind + ' vision=' + (MOCK_VISION ? 'mock' : GEMINI_API_KEY ? GEMINI_MODEL : 'missing-key'));
+    });
+  }).catch((e) => { console.error('boot failed', e); process.exit(1); });
+}
+
+module.exports = app;
