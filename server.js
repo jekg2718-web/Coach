@@ -5,7 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 
-const VERSION = 'v1.5';
+const VERSION = 'v1.6';
 const PORT = process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
@@ -16,8 +16,8 @@ const SESSION_DAYS = 60;
 
 /* ------------------------------------------------------------------ store
    One document store, two backends: Postgres when DATABASE_URL is set,
-   JSON files in DATA_DIR otherwise. Collections: users, families, profiles,
-   meals, sessions, meta.                                                */
+   JSON files in DATA_DIR otherwise. Collections: users, profiles, meals,
+   water, sessions, meta. One account owns exactly one profile.          */
 async function openStore() {
   if (process.env.DATABASE_URL) return pgStore(process.env.DATABASE_URL);
   return fileStore(DATA_DIR);
@@ -140,15 +140,17 @@ const newId = () => crypto.randomUUID();
 const newToken = () => crypto.randomBytes(32).toString('hex');
 const round1 = (n) => Math.round(Number(n || 0) * 10) / 10;
 
-function publicUser(u) { return { id: u.id, username: u.username, name: u.name, familyId: u.familyId, role: u.role }; }
+function publicUser(u) { return { id: u.id, username: u.username, name: u.name }; }
 function publicProfile(p) {
   return {
     id: p.id, name: p.name, sex: p.sex, age: p.age, heightCm: p.heightCm, weightKg: p.weightKg,
-    activity: p.activity, goalKcal: p.goalKcal, isOwner: !!p.isOwner, color: p.color, createdAt: p.createdAt,
+    activity: p.activity, goalKcal: p.goalKcal, goalWater: p.goalWater, color: p.color, createdAt: p.createdAt,
   };
 }
 
-/* Daily calorie/macro target. Mifflin-St Jeor when we have the numbers. */
+/* Daily targets come from the user. goalKcal / goalWater are what they set in
+   the app; the Mifflin-St Jeor figure is only a starting point for someone who
+   has not picked a target yet. Water is counted in 250 ml cups. */
 const ACTIVITY = { low: 1.2, light: 1.375, medium: 1.55, high: 1.725 };
 function goalsFor(p) {
   let kcal = Number(p.goalKcal) || 0;
@@ -161,7 +163,16 @@ function goalsFor(p) {
   const protein = Math.round((kcal * 0.25) / 4);
   const carbs = Math.round((kcal * 0.45) / 4);
   const fat = Math.round((kcal * 0.30) / 9);
-  return { kcal, protein, carbs, fat, water: 8 };
+  const cups = Math.round(Number(p.goalWater) || 0) || 8;
+  return { kcal, protein, carbs, fat, water: Math.min(20, Math.max(1, cups)) };
+}
+
+/* One account = one profile. Rows written before v1.6 carry a familyId field;
+   it is kept as the account scope key so existing accounts keep their data. */
+async function ownerProfile(user) {
+  const rows = await store.find('profiles', { familyId: user.familyId });
+  if (!rows.length) return null;
+  return rows.find((p) => p.isOwner) || rows[0];
 }
 
 /* ------------------------------------------------------------ food table */
@@ -514,12 +525,6 @@ async function newSession(userId) {
   return token;
 }
 
-async function familyProfiles(familyId) {
-  const rows = await store.find('profiles', { familyId });
-  rows.sort((a, b) => (a.isOwner === b.isOwner ? String(a.createdAt).localeCompare(String(b.createdAt)) : a.isOwner ? -1 : 1));
-  return rows;
-}
-
 async function quotaCheck(kind, limit) {
   const key = kind + ':' + today();
   const cur = (await store.get('meta', key)) || { count: 0 };
@@ -544,23 +549,23 @@ app.get('/api/version', (req, res) => {
 });
 
 /* ------------------------------------------------------------------ auth */
+/* Usernames are always lower case, so the same name works whether the phone
+   keyboard capitalises it or not. */
 app.post('/api/auth/register', async (req, res, next) => {
   try {
-    const username = String(req.body.username || '').trim();
+    const username = String(req.body.username || '').trim().toLowerCase();
     const password = String(req.body.password || '');
     const name = String(req.body.name || '').trim() || username;
-    if (!/^[a-zA-Z0-9_.]{3,20}$/.test(username)) return fail(res, 400, 'bad_username');
+    if (!/^[a-z0-9_.]{3,20}$/.test(username)) return fail(res, 400, 'bad_username');
     if (password.length < 6) return fail(res, 400, 'weak_password');
-    const exists = await store.find('users', { usernameLower: username.toLowerCase() }, { limit: 1 });
+    const exists = await store.find('users', { usernameLower: username }, { limit: 1 });
     if (exists.length) return fail(res, 409, 'username_taken');
     const now = new Date().toISOString();
-    const familyId = newId();
     const userId = newId();
-    await store.put('families', familyId, { id: familyId, name: 'أسرة ' + name, ownerUserId: userId, createdAt: now });
-    const user = { id: userId, username, usernameLower: username.toLowerCase(), passwordHash: hashPassword(password), name, familyId, role: 'owner', createdAt: now };
+    const user = { id: userId, username, usernameLower: username, passwordHash: hashPassword(password), name, familyId: userId, createdAt: now };
     await store.put('users', userId, user);
     const profileId = newId();
-    await store.put('profiles', profileId, { id: profileId, familyId, name, isOwner: true, sex: 'male', age: null, heightCm: null, weightKg: null, activity: 'light', goalKcal: null, color: '#16865F', createdAt: now });
+    await store.put('profiles', profileId, { id: profileId, familyId: userId, name, isOwner: true, sex: 'male', age: null, heightCm: null, weightKg: null, activity: 'light', goalKcal: null, goalWater: null, color: '#16865F', createdAt: now });
     const token = await newSession(userId);
     res.json({ token, user: publicUser(user) });
   } catch (e) { next(e); }
@@ -583,67 +588,41 @@ app.post('/api/auth/logout', auth, async (req, res, next) => {
 
 app.get('/api/me', auth, async (req, res, next) => {
   try {
-    const family = await store.get('families', req.user.familyId);
-    const profiles = await familyProfiles(req.user.familyId);
+    const p = await ownerProfile(req.user);
     res.json({
       user: publicUser(req.user),
-      family: family ? { id: family.id, name: family.name } : null,
-      profiles: profiles.map(publicProfile),
-      goals: Object.fromEntries(profiles.map((p) => [p.id, goalsFor(p)])),
+      profile: p ? publicProfile(p) : null,
+      goals: p ? goalsFor(p) : null,
       version: VERSION,
-      visionReady: !!GEMINI_API_KEY || MOCK_VISION,
+      visionReady: !!PROVIDERS.length || MOCK_VISION,
     });
   } catch (e) { next(e); }
 });
 
-/* -------------------------------------------------------------- profiles */
-app.post('/api/profiles', auth, async (req, res, next) => {
+/* --------------------------------------------------------------- profile
+   One profile per account: the user edits their own targets and body data. */
+app.patch('/api/profile', auth, async (req, res, next) => {
   try {
-    const count = await store.count('profiles', { familyId: req.user.familyId });
-    if (count >= 10) return fail(res, 400, 'too_many_profiles');
-    const name = String(req.body.name || '').trim().slice(0, 40);
-    if (!name) return fail(res, 400, 'name_required');
-    const p = {
-      id: newId(), familyId: req.user.familyId, name, isOwner: false,
-      sex: req.body.sex === 'female' ? 'female' : 'male',
-      age: Number(req.body.age) || null, heightCm: Number(req.body.heightCm) || null,
-      weightKg: Number(req.body.weightKg) || null,
-      activity: ACTIVITY[req.body.activity] ? req.body.activity : 'light',
-      goalKcal: Number(req.body.goalKcal) || null,
-      color: ['#16865F', '#39C978', '#0F766E', '#7C6CF0', '#E4892B', '#D4506E'][count % 6],
-      createdAt: new Date().toISOString(),
-    };
-    await store.put('profiles', p.id, p);
-    res.json({ profile: publicProfile(p), goals: goalsFor(p) });
-  } catch (e) { next(e); }
-});
-
-app.patch('/api/profiles/:id', auth, async (req, res, next) => {
-  try {
-    const p = await store.get('profiles', req.params.id);
-    if (!p || p.familyId !== req.user.familyId) return fail(res, 404, 'not_found');
-    for (const k of ['name', 'sex', 'age', 'heightCm', 'weightKg', 'activity', 'goalKcal']) {
+    const p = await ownerProfile(req.user);
+    if (!p) return fail(res, 404, 'not_found');
+    if (req.body.name !== undefined) p.name = String(req.body.name).trim().slice(0, 40) || p.name;
+    if (req.body.sex !== undefined) p.sex = req.body.sex === 'female' ? 'female' : 'male';
+    if (req.body.activity !== undefined) p.activity = ACTIVITY[req.body.activity] ? req.body.activity : p.activity;
+    for (const k of ['age', 'heightCm', 'weightKg']) {
       if (req.body[k] === undefined) continue;
-      if (k === 'name') p.name = String(req.body.name).trim().slice(0, 40) || p.name;
-      else if (k === 'sex') p.sex = req.body.sex === 'female' ? 'female' : 'male';
-      else if (k === 'activity') p.activity = ACTIVITY[req.body.activity] ? req.body.activity : p.activity;
-      else p[k] = Number(req.body[k]) || null;
+      const v = Number(req.body[k]);
+      p[k] = Number.isFinite(v) && v > 0 ? v : null;
+    }
+    if (req.body.goalKcal !== undefined) {
+      const v = Number(req.body.goalKcal);
+      p.goalKcal = Number.isFinite(v) && v >= 500 ? Math.min(6000, Math.round(v)) : null;
+    }
+    if (req.body.goalWater !== undefined) {
+      const v = Number(req.body.goalWater);
+      p.goalWater = Number.isFinite(v) && v >= 1 ? Math.min(20, Math.round(v)) : null;
     }
     await store.put('profiles', p.id, p);
     res.json({ profile: publicProfile(p), goals: goalsFor(p) });
-  } catch (e) { next(e); }
-});
-
-app.delete('/api/profiles/:id', auth, async (req, res, next) => {
-  try {
-    if (req.user.role !== 'owner') return fail(res, 403, 'owner_only');
-    const p = await store.get('profiles', req.params.id);
-    if (!p || p.familyId !== req.user.familyId) return fail(res, 404, 'not_found');
-    if (p.isOwner) return fail(res, 400, 'cannot_delete_owner');
-    await store.del('profiles', p.id);
-    const meals = await store.find('meals', { profileId: p.id });
-    for (const m of meals) await store.del('meals', m.id);
-    res.json({ ok: true });
   } catch (e) { next(e); }
 });
 
@@ -732,9 +711,9 @@ function cleanItems(raw) {
 
 app.post('/api/meals', auth, async (req, res, next) => {
   try {
-    const profileId = String(req.body.profileId || '');
-    const p = await store.get('profiles', profileId);
-    if (!p || p.familyId !== req.user.familyId) return fail(res, 404, 'profile_not_found');
+    const p = await ownerProfile(req.user);
+    if (!p) return fail(res, 404, 'profile_not_found');
+    const profileId = p.id;
     const items = cleanItems(req.body.items);
     if (!items.length) return fail(res, 400, 'no_items');
     const mealType = ['breakfast', 'lunch', 'dinner', 'snack'].includes(req.body.mealType) ? req.body.mealType : 'lunch';
@@ -777,9 +756,9 @@ app.delete('/api/meals/:id', auth, async (req, res, next) => {
 
 app.get('/api/meals', auth, async (req, res, next) => {
   try {
-    const profileId = String(req.query.profileId || '');
-    const p = await store.get('profiles', profileId);
-    if (!p || p.familyId !== req.user.familyId) return fail(res, 404, 'profile_not_found');
+    const p = await ownerProfile(req.user);
+    if (!p) return fail(res, 404, 'profile_not_found');
+    const profileId = p.id;
     const from = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.from)) ? req.query.from : today();
     const to = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.to)) ? req.query.to : from;
     const rows = await store.find('meals', { profileId }, { gte: { field: 'date', value: from }, lte: { field: 'date', value: to }, orderBy: 'createdAt', desc: true, limit: 200 });
@@ -789,9 +768,9 @@ app.get('/api/meals', auth, async (req, res, next) => {
 
 app.post('/api/water', auth, async (req, res, next) => {
   try {
-    const profileId = String(req.body.profileId || '');
-    const p = await store.get('profiles', profileId);
-    if (!p || p.familyId !== req.user.familyId) return fail(res, 404, 'profile_not_found');
+    const p = await ownerProfile(req.user);
+    if (!p) return fail(res, 404, 'profile_not_found');
+    const profileId = p.id;
     const date = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body.date)) ? req.body.date : today();
     const id = profileId + ':' + date;
     const cur = (await store.get('water', id)) || { id, profileId, date, cups: 0 };
@@ -804,9 +783,9 @@ app.post('/api/water', auth, async (req, res, next) => {
 
 app.get('/api/day', auth, async (req, res, next) => {
   try {
-    const profileId = String(req.query.profileId || '');
-    const p = await store.get('profiles', profileId);
-    if (!p || p.familyId !== req.user.familyId) return fail(res, 404, 'profile_not_found');
+    const p = await ownerProfile(req.user);
+    if (!p) return fail(res, 404, 'profile_not_found');
+    const profileId = p.id;
     const date = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date)) ? req.query.date : today();
     const meals = await store.find('meals', { profileId, date }, { orderBy: 'createdAt', desc: false, limit: 50 });
     const water = (await store.get('water', profileId + ':' + date)) || { cups: 0 };
@@ -816,7 +795,7 @@ app.get('/api/day', auth, async (req, res, next) => {
 });
 
 /* ------------------------------------------------------------- assistant */
-const ASSISTANT_PROMPT = (lang) => `You are "COACH", a friendly nutrition helper inside a food-tracking app used by an Egyptian family.
+const ASSISTANT_PROMPT = (lang) => `You are "COACH", a friendly nutrition helper inside a food-tracking app.
 Answer in ${lang === 'en' ? 'English' : 'Egyptian Arabic (colloquial, short sentences)'}.
 Rules: general nutrition information only, never medical diagnosis or treatment; if the question is medical, say briefly that a doctor should be consulted. Keep answers under 120 words, practical, mention approximate calories when useful.`;
 

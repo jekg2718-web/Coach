@@ -26,14 +26,14 @@
       <button class="seg-btn" data-authtab="register" data-i18n="register">حساب جديد</button>
     </div>
     <form id="form-login" autocomplete="on">
-      <label class="field"><span data-i18n="username">اسم المستخدم</span><input id="li-user" autocapitalize="none" autocomplete="username" required /></label>
+      <label class="field"><span data-i18n="username">اسم المستخدم</span><input id="li-user" type="text" inputmode="text" autocapitalize="none" autocorrect="off" autocomplete="username" spellcheck="false" dir="ltr" required /></label>
       <label class="field"><span data-i18n="password">كلمة السر</span><input id="li-pass" type="password" autocomplete="current-password" required /></label>
       <p class="err" id="li-err" hidden></p>
       <button class="btn primary" type="submit" data-i18n="enter">دخول</button>
     </form>
     <form id="form-register" hidden>
       <label class="field"><span data-i18n="yourName">اسمك</span><input id="re-name" autocomplete="name" required /></label>
-      <label class="field"><span data-i18n="username">اسم المستخدم</span><input id="re-user" autocapitalize="none" autocomplete="username" required placeholder="youssef" /></label>
+      <label class="field"><span data-i18n="username">اسم المستخدم</span><input id="re-user" type="text" inputmode="text" autocapitalize="none" autocorrect="off" autocomplete="username" spellcheck="false" dir="ltr" required placeholder="youssef" /></label>
       <label class="field"><span data-i18n="password">كلمة السر</span><input id="re-pass" type="password" autocomplete="new-password" required /></label>
       <p class="hint" data-i18n="usernameHint">حروف إنجليزية وأرقام، من ٣ لـ ٢٠ حرف. صحابك هيلاقوك بالاسم ده.</p>
       <p class="err" id="re-err" hidden></p>
@@ -47,14 +47,11 @@
 <div id="app" class="app" hidden>
   <header class="topbar">
     <div class="topbar-left">
-      <button class="icon-btn" id="profile-switch" aria-label="profile">
-        <span class="avatar" id="avatar">ي</span>
-        <svg viewBox="0 0 24 24" class="chev"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
+      <span class="avatar" id="avatar">ي</span>
       <div class="topbar-title"><span id="hello" class="hello"></span><span id="date-line" class="date-line"></span></div>
     </div>
     <div class="topbar-right">
-      <span class="ver-badge" id="ver-badge">v1.4</span>
+      <span class="ver-badge" id="ver-badge">v1.6</span>
       <button class="icon-btn" id="theme-toggle" aria-label="theme">
         <svg viewBox="0 0 24 24" class="ico"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
       </button>
@@ -87,7 +84,7 @@
         <button class="card quick" id="btn-assistant-short"><b data-i18n="askCoach">اسأل كوتش</b><small data-i18n="askCoachSub">معلومات غذائية</small></button>
       </div>
       <div class="card water-card">
-        <div class="water-head"><b data-i18n="water">المياه</b><span id="water-count">0 / 8</span></div>
+        <div class="water-head"><b data-i18n="water">المياه</b><button id="water-goal-edit" style="font-size:13px;color:var(--muted)"><span id="water-count" dir="ltr">0 / 8</span> ✎</button></div>
         <div class="water-dots" id="water-dots"></div>
       </div>
       <h3 class="sec-title" data-i18n="todayMeals">وجبات النهاردة</h3>
@@ -106,14 +103,6 @@
       <div id="log-meals" class="list"></div>
     </section>
 
-    <!-- family -->
-    <section class="tab" id="tab-family" hidden>
-      <h3 class="sec-title" data-i18n="familyProfiles">ملفات الأسرة</h3>
-      <div id="profiles" class="list"></div>
-      <button class="btn ghost" id="btn-add-profile" data-i18n="addMember">إضافة فرد</button>
-      <div class="card note" data-i18n="familyNote">كل فرد له سجل وجبات خاص. حساب الأسرة الرئيسي هو اللي يضيف ويحذف الأفراد.</div>
-    </section>
-
     <!-- assistant -->
     <section class="tab" id="tab-assistant" hidden>
       <div id="chat" class="chat"></div>
@@ -126,6 +115,8 @@
     <!-- settings -->
     <section class="tab" id="tab-settings" hidden>
       <div class="card">
+        <div class="set-row"><span data-i18n="calorieGoal">هدف السعرات اليومي</span><button class="btn ghost sm" id="set-kcal">—</button></div>
+        <div class="set-row"><span data-i18n="waterGoal">هدف المياه اليومي</span><button class="btn ghost sm" id="set-water">—</button></div>
         <div class="set-row"><span data-i18n="language">اللغة</span><button class="btn ghost sm" id="set-lang">العربية</button></div>
         <div class="set-row"><span data-i18n="theme">المظهر</span><button class="btn ghost sm" id="set-theme">فاتح</button></div>
         <div class="set-row"><span data-i18n="account">الحساب</span><span id="set-user" class="muted"></span></div>
@@ -136,14 +127,13 @@
         <div class="set-row"><span data-i18n="storage">قاعدة البيانات</span><span id="set-storage" class="muted"></span></div>
       </div>
       <button class="btn ghost" id="btn-logout" data-i18n="logout">تسجيل الخروج</button>
-      <p class="about"><b>COACH</b> <span id="about-ver">v1.4</span><br /><span data-i18n="disclaimer">المعلومات تقديرية ومش بديل عن استشارة طبيب أو أخصائي تغذية.</span></p>
+      <p class="about"><b>COACH</b> <span id="about-ver">v1.6</span><br /><span data-i18n="disclaimer">المعلومات تقديرية ومش بديل عن استشارة طبيب أو أخصائي تغذية.</span></p>
     </section>
   </main>
 
   <nav class="tabbar" id="tabbar">
     <button class="tab-btn active" data-tab="home"><svg viewBox="0 0 24 24" class="ico"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span data-i18n="home">الرئيسية</span></button>
     <button class="tab-btn" data-tab="log"><svg viewBox="0 0 24 24" class="ico"><path d="M4 5h16M4 12h16M4 19h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span data-i18n="log">السجل</span></button>
-    <button class="tab-btn" data-tab="family"><svg viewBox="0 0 24 24" class="ico"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="9.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15 19c.3-2.4 1.6-4 4-4 1.6 0 2.7.9 3.2 2.4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span data-i18n="family">الأسرة</span></button>
     <button class="tab-btn" data-tab="assistant"><svg viewBox="0 0 24 24" class="ico"><path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span data-i18n="assistant">كوتش</span></button>
     <button class="tab-btn" data-tab="settings"><svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span data-i18n="settings">الإعدادات</span></button>
   </nav>

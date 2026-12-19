@@ -1,5 +1,5 @@
 'use strict';
-/* COACH v1.4 — client app */
+/* COACH v1.6 — client app */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
@@ -9,7 +9,7 @@ const T = {
     tagline: 'رفيقك الذكي للتغذية والصحة', login: 'تسجيل الدخول', register: 'حساب جديد',
     username: 'اسم المستخدم', password: 'كلمة السر', enter: 'دخول', yourName: 'اسمك',
     usernameHint: 'حروف إنجليزية وأرقام، من ٣ لـ ٢٠ حرف.', createAccount: 'إنشاء الحساب',
-    home: 'الرئيسية', log: 'السجل', family: 'الأسرة', assistant: 'كوتش', settings: 'الإعدادات',
+    home: 'الرئيسية', log: 'السجل', assistant: 'كوتش', settings: 'الإعدادات',
     kcal: 'سعرة', remaining: 'الباقي', burned: 'النشاط', captureFood: 'صوّر الأكل',
     addManually: 'إضافة يدوية', addManuallySub: 'ابحث عن الأكل', askCoach: 'اسأل كوتش', askCoachSub: 'معلومات غذائية',
     water: 'المياه', todayMeals: 'وجبات النهاردة', captureTitle: 'صوّر الأكل',
@@ -17,8 +17,7 @@ const T = {
     photoHint: 'صورة واضحة من فوق بتدي أدق نتيجة. الصور مش بتتنشر ولا بتتشارك.', analyze: 'تحليل الصورة',
     resultsTitle: 'نتيجة التحليل', ingredients: 'المكونات — عدّل الكميات', addIngredient: 'إضافة مكوّن',
     mealType: 'نوع الوجبة', breakfast: 'فطار', lunch: 'غداء', dinner: 'عشاء', snack: 'سناك',
-    date: 'التاريخ', saveToLog: 'حفظ في السجل', familyProfiles: 'ملفات الأسرة', addMember: 'إضافة فرد',
-    familyNote: 'كل فرد له سجل وجبات خاص. حساب الأسرة الرئيسي هو اللي يضيف ويحذف الأفراد.',
+    date: 'التاريخ', saveToLog: 'حفظ في السجل',
     language: 'اللغة', theme: 'المظهر', account: 'الحساب', visionStatus: 'حالة تحليل الصور',
     todayUsage: 'استخدام النهاردة', logout: 'تسجيل الخروج', send: 'إرسال',
     disclaimer: 'المعلومات تقديرية ومش بديل عن استشارة طبيب أو أخصائي تغذية.',
@@ -26,7 +25,7 @@ const T = {
     micros: 'فيتامينات ومعادن (تقديري)', noMeals: 'مفيش وجبات مسجلة', add: 'إضافة', save: 'حفظ',
     cancel: 'إلغاء', delete: 'حذف', edit: 'تعديل', name: 'الاسم', sex: 'النوع', male: 'ذكر', female: 'أنثى',
     age: 'السن', height: 'الطول (سم)', weight: 'الوزن (كجم)', activity: 'النشاط', low: 'قليل', light: 'خفيف', medium: 'متوسط', high: 'عالي',
-    goalKcal: 'هدف السعرات (اختياري)', switchProfile: 'تبديل الملف', searchFood: 'ابحث عن أكلة',
+    goalKcal: 'هدف السعرات', searchFood: 'ابحث عن أكلة',
     noResults: 'مفيش نتائج', estimate: 'تقدير الذكاء الاصطناعي', fromDb: 'قاعدة البيانات',
     analysisFailed: 'مقدرتش أحلل الصورة، جرّب صورة أوضح.', quotaDaily: 'التحليل المجاني خلص النهاردة. جرّب تاني بعد ١٢ بالليل.',
     noVisionKey: 'تحليل الصور مش متظبط لسه (مفتاح المزود ناقص).', badLogin: 'اسم المستخدم أو كلمة السر غلط.',
@@ -34,7 +33,10 @@ const T = {
     badUsername: 'اسم المستخدم لازم حروف إنجليزية وأرقام من ٣ لـ ٢٠.', serverError: 'حصل خطأ، جرّب تاني.',
     saved: 'اتحفظ في السجل', deleted: 'اتحذف', removed: 'اتشال', needPhoto: 'اختار صورة الأول',
     today: 'النهاردة', yesterday: 'امبارح', total: 'الإجمالي', addWater: 'كوباية مياه',
-    profileAdded: 'الفرد اتضاف', profileDeleted: 'الفرد اتحذف', owner: 'ولي الأمر', member: 'فرد',
+    goals: 'أهدافك اليومية', calorieGoal: 'هدف السعرات', waterGoal: 'هدف المياه', cupUnit: 'كوب',
+    calorieHint: 'السعرات اللي بتحاول توصلها في اليوم.', waterHint: 'الكوب = ٢٥٠ مل تقريبًا.',
+    bodyData: 'بياناتك (اختياري — للمقترح)', suggest: 'احسبلي مقترح', goalSaved: 'الأهداف اتحفظت',
+    calcMissing: 'اكتب السن والطول والوزن الأول عشان أحسب المقترح.', suggested: 'المقترح', setGoals: 'الأهداف',
     assistantIntro: 'أهلاً! أنا كوتش. اسألني عن أي حاجة في التغذية — سعرات، بدائل، وجبات صحية.',
     limitReached: 'وصلت لحد الرسايل النهاردة، جرّب تاني بعد شوية.', visionReady: 'جاهز', visionMissing: 'ناقص مفتاح',
     noItems: 'ضيف مكوّن واحد على الأقل', nothingYet: 'لسه مفيش بيانات', of: 'من', kcalShort: 'سعرة',
@@ -51,7 +53,7 @@ const T = {
     tagline: 'Your smart nutrition companion', login: 'Sign in', register: 'Sign up',
     username: 'Username', password: 'Password', enter: 'Sign in', yourName: 'Your name',
     usernameHint: 'Letters and numbers, 3–20 characters.', createAccount: 'Create account',
-    home: 'Home', log: 'Log', family: 'Family', assistant: 'COACH', settings: 'Settings',
+    home: 'Home', log: 'Log', assistant: 'COACH', settings: 'Settings',
     kcal: 'kcal', remaining: 'Left', burned: 'Activity', captureFood: 'Snap your food',
     addManually: 'Add manually', addManuallySub: 'Search foods', askCoach: 'Ask COACH', askCoachSub: 'Nutrition info',
     water: 'Water', todayMeals: "Today's meals", captureTitle: 'Capture food',
@@ -59,8 +61,7 @@ const T = {
     photoHint: 'A clear top-down photo works best. Photos are never published or shared.', analyze: 'Analyze photo',
     resultsTitle: 'Analysis', ingredients: 'Ingredients — adjust amounts', addIngredient: 'Add ingredient',
     mealType: 'Meal', breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack',
-    date: 'Date', saveToLog: 'Save to log', familyProfiles: 'Family profiles', addMember: 'Add member',
-    familyNote: 'Each person has their own meal log. The family owner adds and removes members.',
+    date: 'Date', saveToLog: 'Save to log',
     language: 'Language', theme: 'Theme', account: 'Account', visionStatus: 'Photo analysis',
     todayUsage: 'Usage today', logout: 'Sign out', send: 'Send',
     disclaimer: 'Values are estimates, not a substitute for medical or dietitian advice.',
@@ -68,7 +69,7 @@ const T = {
     micros: 'Vitamins & minerals (estimate)', noMeals: 'No meals logged yet', add: 'Add', save: 'Save',
     cancel: 'Cancel', delete: 'Delete', edit: 'Edit', name: 'Name', sex: 'Sex', male: 'Male', female: 'Female',
     age: 'Age', height: 'Height (cm)', weight: 'Weight (kg)', activity: 'Activity', low: 'Low', light: 'Light', medium: 'Medium', high: 'High',
-    goalKcal: 'Calorie goal (optional)', switchProfile: 'Switch profile', searchFood: 'Search food',
+    goalKcal: 'Calorie goal', searchFood: 'Search food',
     noResults: 'No results', estimate: 'AI estimate', fromDb: 'Food database',
     analysisFailed: 'Could not read the photo, try a clearer one.', quotaDaily: 'Daily free analyses used up. Try again after midnight.',
     noVisionKey: 'Photo analysis is not configured yet (provider key missing).', badLogin: 'Wrong username or password.',
@@ -76,7 +77,10 @@ const T = {
     badUsername: 'Username must be 3–20 letters and numbers.', serverError: 'Something went wrong, try again.',
     saved: 'Saved to log', deleted: 'Deleted', removed: 'Removed', needPhoto: 'Pick a photo first',
     today: 'Today', yesterday: 'Yesterday', total: 'Total', addWater: 'Glass of water',
-    profileAdded: 'Member added', profileDeleted: 'Member removed', owner: 'Owner', member: 'Member',
+    goals: 'Your daily goals', calorieGoal: 'Calorie goal', waterGoal: 'Water goal', cupUnit: 'cups',
+    calorieHint: 'The calories you aim for each day.', waterHint: 'One cup ≈ 250 ml.',
+    bodyData: 'Your details (optional — for the suggestion)', suggest: 'Suggest a target', goalSaved: 'Goals saved',
+    calcMissing: 'Enter age, height and weight first so I can work out a suggestion.', suggested: 'Suggested', setGoals: 'Goals',
     assistantIntro: "Hi! I'm COACH. Ask me anything about nutrition — calories, swaps, healthy meals.",
     limitReached: 'Daily message limit reached, try later.', visionReady: 'Ready', visionMissing: 'Key missing',
     noItems: 'Add at least one ingredient', nothingYet: 'No data yet', of: 'of', kcalShort: 'kcal',
@@ -95,7 +99,7 @@ const S = {
   token: localStorage.getItem('coach.token') || '',
   lang: localStorage.getItem('coach.lang') || 'ar',
   theme: localStorage.getItem('coach.theme') || 'light',
-  me: null, goals: {}, profiles: [], activeProfileId: localStorage.getItem('coach.profile') || '',
+  me: null, profile: null, goals: {}, version: '',
   date: '', dayData: null, logDate: '', res: null, chat: [],
 };
 const t = (k) => (T[S.lang] && T[S.lang][k]) || T.ar[k] || k;
@@ -144,8 +148,8 @@ async function doAuth(kind) {
   const errBox = $(isReg ? '#re-err' : '#li-err');
   errBox.hidden = true;
   const body = isReg
-    ? { name: $('#re-name').value.trim(), username: $('#re-user').value.trim(), password: $('#re-pass').value }
-    : { username: $('#li-user').value.trim(), password: $('#li-pass').value };
+    ? { name: $('#re-name').value.trim(), username: $('#re-user').value.trim().toLowerCase(), password: $('#re-pass').value }
+    : { username: $('#li-user').value.trim().toLowerCase(), password: $('#li-pass').value };
   try {
     const out = await api('/auth/' + kind, { method: 'POST', body });
     S.token = out.token; localStorage.setItem('coach.token', out.token);
@@ -156,13 +160,13 @@ async function doAuth(kind) {
 }
 
 /* ------------------------------------------------------------------ home */
-function activeProfile() { return S.profiles.find((p) => p.id === S.activeProfileId) || S.profiles[0]; }
-function profileGoals() { return S.goals[S.activeProfileId] || S.goals[(S.profiles[0] || {}).id] || { kcal: 2000, protein: 125, carbs: 225, fat: 67, water: 8 }; }
+function activeProfile() { return S.profile; }
+function profileGoals() { return S.goals && S.goals.kcal ? S.goals : { kcal: 2000, protein: 125, carbs: 225, fat: 67, water: 8 }; }
 
 async function loadDay() {
   const p = activeProfile(); if (!p) return;
   S.date = todayStr();
-  S.dayData = await api('/day?profileId=' + encodeURIComponent(p.id) + '&date=' + S.date);
+  S.dayData = await api('/day?date=' + S.date);
   renderHome();
 }
 
@@ -186,7 +190,7 @@ function renderHome() {
   const rows = [['p', 'protein', tot.p, g.protein], ['c', 'carbs', tot.c, g.carbs], ['f', 'fat', tot.f, g.fat]];
   $('#macro-bars').innerHTML = rows.map(([cls, label, val, goal]) => {
     const pct = Math.min(100, (Number(val) || 0) / (goal || 1) * 100);
-    return '<div class="macro"><div class="macro-top"><span>' + t(label) + '</span><b>' + fmt(val) + ' / ' + fmt(goal) + ' g</b></div><div class="bar ' + cls + '"><i style="width:' + pct.toFixed(0) + '%"></i></div></div>';
+    return '<div class="macro"><div class="macro-top"><span>' + t(label) + '</span><b dir="ltr">' + fmt(val) + ' / ' + fmt(goal) + ' g</b></div><div class="bar ' + cls + '"><i style="width:' + pct.toFixed(0) + '%"></i></div></div>';
   }).join('');
 
   const water = (S.dayData && S.dayData.water) || 0;
@@ -245,7 +249,6 @@ function showTab(name) {
   $('#app').hidden = false; $('#auth').hidden = true; $('#capture').hidden = true; $('#results').hidden = true;
   if (name === 'home') loadDay().catch(() => {});
   if (name === 'log') loadLog().catch(() => {});
-  if (name === 'family') renderProfiles();
   if (name === 'settings') renderSettings();
   if (name === 'assistant') renderChat();
   window.scrollTo(0, 0);
@@ -255,7 +258,7 @@ function showTab(name) {
 async function loadLog() {
   const p = activeProfile(); if (!p) return;
   if (!S.logDate) S.logDate = todayStr();
-  const data = await api('/day?profileId=' + encodeURIComponent(p.id) + '&date=' + S.logDate);
+  const data = await api('/day?date=' + S.logDate);
   const g = data.goals;
   $('#log-date').value = S.logDate;
   $('#log-summary').innerHTML = '<div class="total-kcal"><b>' + fmt(data.totals.kcal) + '</b><span class="muted">/ ' + fmt(g.kcal) + ' ' + t('kcal') + '</span></div>' +
@@ -274,86 +277,69 @@ async function loadLog() {
   });
 }
 
-/* ---------------------------------------------------------------- family */
-function renderProfiles() {
-  const box = $('#profiles');
-  box.innerHTML = '';
-  S.profiles.forEach((p) => {
-    const row = el('div', 'row prof');
-    const g = S.goals[p.id] || {};
-    row.innerHTML = '<span class="avatar" style="background:' + (p.color || 'var(--green)') + '">' + (p.name || '؟').charAt(0) + '</span>' +
-      '<div class="grow"><div class="title">' + p.name + ' <span class="pill">' + (p.isOwner ? t('owner') : t('member')) + '</span></div>' +
-      '<div class="sub">' + (g.kcal ? fmt(g.kcal) + ' ' + t('kcal') + ' / ' + (S.lang === 'ar' ? 'يوم' : 'day') : '') + '</div></div>' +
-      '<button class="btn ghost sm">' + t('edit') + '</button>';
-    row.addEventListener('click', () => openProfileSheet(p));
-    box.appendChild(row);
-  });
-}
+/* ---------------------------------------------------------------- goals */
+/* One account, one profile. The user sets their own daily calorie and water
+   targets; the body details are only there to suggest a starting point. */
+const ACT = { low: 1.2, light: 1.375, medium: 1.55, high: 1.725 };
 
-function openProfileSheet(p) {
-  const isNew = !p;
-  p = p || { name: '', sex: 'male', age: '', heightCm: '', weightKg: '', activity: 'light', goalKcal: '' };
-  $('#sheet-title').textContent = isNew ? t('addMember') : p.name;
+function openGoalsSheet() {
+  const p = S.profile || {};
+  const g = profileGoals();
+  $('#sheet-title').textContent = t('goals');
   $('#sheet-body').innerHTML =
-    '<label class="field"><span>' + t('name') + '</span><input id="pf-name" value="' + (p.name || '') + '" /></label>' +
-    '<div class="row-2"><label class="field"><span>' + t('sex') + '</span><select id="pf-sex" class="select"><option value="male"' + (p.sex === 'male' ? ' selected' : '') + '>' + t('male') + '</option><option value="female"' + (p.sex === 'female' ? ' selected' : '') + '>' + t('female') + '</option></select></label>' +
-    '<label class="field"><span>' + t('age') + '</span><input id="pf-age" type="number" inputmode="numeric" value="' + (p.age || '') + '" /></label></div>' +
-    '<div class="row-2"><label class="field"><span>' + t('height') + '</span><input id="pf-height" type="number" inputmode="numeric" value="' + (p.heightCm || '') + '" /></label>' +
-    '<label class="field"><span>' + t('weight') + '</span><input id="pf-weight" type="number" inputmode="numeric" value="' + (p.weightKg || '') + '" /></label></div>' +
-    '<label class="field"><span>' + t('activity') + '</span><select id="pf-activity" class="select">' +
-    ['low', 'light', 'medium', 'high'].map((a) => '<option value="' + a + '"' + (p.activity === a ? ' selected' : '') + '>' + t(a) + '</option>').join('') + '</select></label>' +
-    '<label class="field"><span>' + t('goalKcal') + '</span><input id="pf-goal" type="number" inputmode="numeric" value="' + (p.goalKcal || '') + '" /></label>' +
-    '<button class="btn primary" id="pf-save">' + t('save') + '</button>' +
-    (isNew || p.isOwner || S.me.role !== 'owner' ? '' : '<button class="btn ghost" id="pf-del">' + t('delete') + '</button>');
-  $('#pf-save').addEventListener('click', async () => {
+    '<label class="field"><span>' + t('calorieGoal') + '</span><input id="gl-kcal" type="number" inputmode="numeric" min="500" max="6000" step="10" value="' + (p.goalKcal || g.kcal || '') + '" /></label>' +
+    '<p class="hint">' + t('calorieHint') + '</p>' +
+    '<label class="field"><span>' + t('waterGoal') + ' — ' + t('cupUnit') + '</span><input id="gl-water" type="number" inputmode="numeric" min="1" max="20" value="' + (p.goalWater || g.water || 8) + '" /></label>' +
+    '<p class="hint">' + t('waterHint') + '</p>' +
+    '<button class="btn primary" id="gl-save">' + t('save') + '</button>' +
+    '<h3 class="sec-title">' + t('bodyData') + '</h3>' +
+    '<div class="row-2"><label class="field"><span>' + t('sex') + '</span><select id="gl-sex" class="select"><option value="male"' + (p.sex === 'female' ? '' : ' selected') + '>' + t('male') + '</option><option value="female"' + (p.sex === 'female' ? ' selected' : '') + '>' + t('female') + '</option></select></label>' +
+    '<label class="field"><span>' + t('age') + '</span><input id="gl-age" type="number" inputmode="numeric" value="' + (p.age || '') + '" /></label></div>' +
+    '<div class="row-2"><label class="field"><span>' + t('height') + '</span><input id="gl-height" type="number" inputmode="numeric" value="' + (p.heightCm || '') + '" /></label>' +
+    '<label class="field"><span>' + t('weight') + '</span><input id="gl-weight" type="number" inputmode="numeric" value="' + (p.weightKg || '') + '" /></label></div>' +
+    '<label class="field"><span>' + t('activity') + '</span><select id="gl-activity" class="select">' +
+    ['low', 'light', 'medium', 'high'].map((a) => '<option value="' + a + '"' + ((p.activity || 'light') === a ? ' selected' : '') + '>' + t(a) + '</option>').join('') + '</select></label>' +
+    '<button class="btn ghost" id="gl-suggest">' + t('suggest') + '</button>';
+  $('#gl-suggest').addEventListener('click', () => {
+    const age = Number($('#gl-age').value), h = Number($('#gl-height').value), w = Number($('#gl-weight').value);
+    if (!age || !h || !w) return toast(t('calcMissing'));
+    const bmr = 10 * w + 6.25 * h - 5 * age + ($('#gl-sex').value === 'female' ? -161 : 5);
+    const kcal = Math.round(bmr * (ACT[$('#gl-activity').value] || 1.375) / 10) * 10;
+    $('#gl-kcal').value = kcal;
+    $('#gl-water').value = Math.min(16, Math.max(6, Math.round(w * 35 / 250)));
+    const sh = $('.sheet'); if (sh) sh.scrollTop = 0;
+    toast(t('suggested') + ': ' + fmt(kcal) + ' ' + t('kcal'));
+  });
+  $('#gl-save').addEventListener('click', async () => {
     const body = {
-      name: $('#pf-name').value.trim(), sex: $('#pf-sex').value, age: $('#pf-age').value || null,
-      heightCm: $('#pf-height').value || null, weightKg: $('#pf-weight').value || null,
-      activity: $('#pf-activity').value, goalKcal: $('#pf-goal').value || null,
+      sex: $('#gl-sex').value, activity: $('#gl-activity').value,
+      age: $('#gl-age').value || null, heightCm: $('#gl-height').value || null, weightKg: $('#gl-weight').value || null,
+      goalKcal: $('#gl-kcal').value || null, goalWater: $('#gl-water').value || null,
     };
-    if (!body.name) return;
     try {
-      const out = isNew ? await api('/profiles', { method: 'POST', body }) : await api('/profiles/' + p.id, { method: 'PATCH', body });
-      closeSheet();
-      await refreshMe();
-      toast(isNew ? t('profileAdded') : t('saved'));
+      const out = await api('/profile', { method: 'PATCH', body });
+      S.profile = out.profile; S.goals = out.goals;
+      closeSheet(); await loadDay(); toast(t('goalSaved'));
     } catch (e) { toast(errText(e)); }
   });
-  const del = $('#pf-del');
-  if (del) del.addEventListener('click', async () => {
-    if (!confirm(t('delete') + ' ' + p.name + '?')) return;
-    try { await api('/profiles/' + p.id, { method: 'DELETE' }); closeSheet(); await refreshMe(); toast(t('profileDeleted')); }
-    catch (e) { toast(errText(e)); }
-  });
-  openSheet();
-}
-
-function openProfileSwitch() {
-  $('#sheet-title').textContent = t('switchProfile');
-  $('#sheet-body').innerHTML = S.profiles.map((p) =>
-    '<button class="row prof" data-pid="' + p.id + '"><span class="avatar" style="background:' + (p.color || 'var(--green)') + '">' + (p.name || '؟').charAt(0) + '</span>' +
-    '<div class="grow" style="text-align:start"><div class="title">' + p.name + '</div><div class="sub">' + (p.isOwner ? t('owner') : t('member')) + '</div></div>' +
-    (p.id === S.activeProfileId ? '<span class="pill">✓</span>' : '') + '</button>').join('') +
-    '<button class="btn ghost" id="ps-add">' + t('addMember') + '</button>';
-  $$('#sheet-body [data-pid]').forEach((b) => b.addEventListener('click', async () => {
-    S.activeProfileId = b.dataset.pid; localStorage.setItem('coach.profile', S.activeProfileId);
-    closeSheet(); renderHome(); await loadDay();
-  }));
-  $('#ps-add').addEventListener('click', () => openProfileSheet(null));
   openSheet();
 }
 
 /* -------------------------------------------------------------- settings */
 function renderSettings() {
   const p = activeProfile();
+  const g = profileGoals();
   $('#set-user').textContent = S.me.username + (p ? ' • ' + p.name : '');
+  const kcalBtn = $('#set-kcal'), waterBtn = $('#set-water');
+  if (kcalBtn) kcalBtn.textContent = fmt(g.kcal) + ' ' + t('kcal');
+  if (waterBtn) waterBtn.textContent = (g.water || 8) + ' ' + t('cupUnit');
   $('#set-vision').textContent = S.visionReady ? t('visionReady') : t('visionMissing');
   api('/version').then((v) => {
     const st = v.storage === 'postgres' ? (S.lang === 'ar' ? 'Neon (سحابي)' : 'Neon (cloud)') : (S.lang === 'ar' ? 'محلي' : 'local');
     const el2 = $('#set-storage'); if (el2) el2.textContent = st + ' • ' + (v.vision || '—');
   }).catch(() => {});
-  $('#about-ver').textContent = S.version || 'v1.4';
-  $('#ver-badge').textContent = S.version || 'v1.4';
+  $('#about-ver').textContent = S.version || 'v1.6';
+  $('#ver-badge').textContent = S.version || 'v1.6';
   api('/quota').then((q) => {
     const parts = (q.providers || []).map((p) => p.name + ' ' + p.used + '/' + p.cap);
     $('#set-quota').textContent = (q.used + ' / ' + q.limit) + (parts.length ? ' (' + parts.join('، ') + ')' : '');
@@ -526,7 +512,7 @@ async function saveMeal() {
     await api('/meals', {
       method: 'POST',
       body: {
-        profileId: S.activeProfileId, date: $('#res-date').value || todayStr(), mealType: $('#res-mealtype').value,
+        profileId: S.profile ? S.profile.id : null, date: $('#res-date').value || todayStr(), mealType: $('#res-mealtype').value,
         dishName: (S.lang === 'ar' ? r.dish.ar : r.dish.en) || '',
         items: r.items.map((it) => ({ foodId: it.foodId, name: it.name, nameEn: it.nameEn, grams: it.grams, per100: it.per100 })),
       },
@@ -644,12 +630,10 @@ function addFoodToResults(f) {
 /* ------------------------------------------------------------------ boot */
 async function refreshMe() {
   const me = await api('/me');
-  S.me = me.user; S.profiles = me.profiles || []; S.goals = me.goals || {};
+  S.me = me.user; S.profile = me.profile || null; S.goals = me.goals || {};
   S.version = me.version; S.visionReady = me.visionReady;
-  if (!S.profiles.some((p) => p.id === S.activeProfileId)) S.activeProfileId = (S.profiles[0] || {}).id || '';
-  localStorage.setItem('coach.profile', S.activeProfileId);
-  $('#ver-badge').textContent = S.version || 'v1.4';
-  $('#about-ver').textContent = S.version || 'v1.4';
+  $('#ver-badge').textContent = S.version || 'v1.6';
+  $('#about-ver').textContent = S.version || 'v1.6';
 }
 
 async function boot(alreadyAuthed) {
@@ -665,20 +649,6 @@ async function boot(alreadyAuthed) {
 }
 
 /* --------------------------------------------------------------- wiring */
-/* --- viewport + scroll plumbing: real visible height, sticky top bar --- */
-function setViewportHeight() {
-  const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
-  document.documentElement.style.setProperty('--vh', Math.round(h) + 'px');
-}
-setViewportHeight();
-window.addEventListener('resize', setViewportHeight);
-window.addEventListener('orientationchange', () => setTimeout(setViewportHeight, 250));
-if (window.visualViewport) window.visualViewport.addEventListener('resize', setViewportHeight);
-window.addEventListener('scroll', () => {
-  const tb = document.querySelector('.topbar');
-  if (tb) tb.classList.toggle('stuck', window.scrollY > 2);
-}, { passive: true });
-
 document.addEventListener('DOMContentLoaded', () => {
   applyChrome();
   $$('[data-authtab]').forEach((b) => b.addEventListener('click', () => {
@@ -691,7 +661,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#form-register').addEventListener('submit', (e) => { e.preventDefault(); doAuth('register'); });
   $('#lang-toggle').addEventListener('click', () => {
     S.lang = S.lang === 'ar' ? 'en' : 'ar'; localStorage.setItem('coach.lang', S.lang);
-    applyChrome(); S.chat = []; if (!$('#tab-home').hidden) renderHome(); renderProfiles(); renderChat();
+    applyChrome(); S.chat = []; if (!$('#tab-home').hidden) renderHome(); if (!$('#tab-settings').hidden) renderSettings(); renderChat();
   });
   $$('.tab-btn').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
   $('#theme-toggle').addEventListener('click', () => {
@@ -701,7 +671,22 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#set-lang').addEventListener('click', () => { S.lang = S.lang === 'ar' ? 'en' : 'ar'; localStorage.setItem('coach.lang', S.lang); applyChrome(); renderSettings(); });
   $('#set-theme').addEventListener('click', () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('coach.theme', S.theme); applyChrome(); renderSettings(); });
   $('#btn-logout').addEventListener('click', async () => { try { await api('/auth/logout', { method: 'POST' }); } catch (e) {} signOut(); });
-  $('#profile-switch').addEventListener('click', openProfileSwitch);
+  ['#li-user', '#re-user'].forEach((sel) => {
+    const inp = $(sel);
+    if (!inp) return;
+    const lower = () => {
+      const v = inp.value; const low = v.toLowerCase();
+      if (v === low) return;
+      const pos = inp.selectionStart;
+      inp.value = low;
+      try { inp.setSelectionRange(pos, pos); } catch (e) {}
+    };
+    inp.addEventListener('input', lower);
+    inp.addEventListener('blur', lower);
+  });
+  ['#set-kcal', '#set-water', '#water-goal-edit'].forEach((sel) => {
+    const b = $(sel); if (b) b.addEventListener('click', openGoalsSheet);
+  });
   $('#btn-capture').addEventListener('click', openCapture);
   $('#cap-close').addEventListener('click', closeCapture);
   $('#file-camera').addEventListener('change', onPickFile);
@@ -713,7 +698,6 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#res-add-item').addEventListener('click', () => openFoodSearch(addFoodToResults));
   $('#btn-manual').addEventListener('click', () => openFoodSearch(addFoodToResults));
   $('#btn-assistant-short').addEventListener('click', () => showTab('assistant'));
-  $('#btn-add-profile').addEventListener('click', () => openProfileSheet(null));
   $('#chat-send').addEventListener('click', sendChat);
   $('#chat-text').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
   $('#log-date').addEventListener('change', (e) => { S.logDate = e.target.value; loadLog(); });
@@ -721,7 +705,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#log-next').addEventListener('click', () => shiftLog(1));
   $('#water-dots').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-water]'); if (!b) return;
-    try { await api('/water', { method: 'POST', body: { profileId: S.activeProfileId, date: S.date, cups: Number(b.dataset.water) } }); await loadDay(); } catch (err) { toast(errText(err)); }
+    try { await api('/water', { method: 'POST', body: { profileId: S.profile ? S.profile.id : null, date: S.date, cups: Number(b.dataset.water) } }); await loadDay(); } catch (err) { toast(errText(err)); }
   });
   $('#sheet').addEventListener('click', (e) => { if (e.target.dataset.close) closeSheet(); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
